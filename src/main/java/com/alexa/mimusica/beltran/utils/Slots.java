@@ -18,4 +18,12 @@ public class Slots {
         return valor;
     }
 
+    public static String cleanSlot(String value) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
+    }
+
 }

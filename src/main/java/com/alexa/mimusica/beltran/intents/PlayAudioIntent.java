@@ -12,26 +12,29 @@ import com.amazon.ask.model.IntentRequest;
 import com.amazon.ask.model.Response;
 import com.amazon.ask.model.interfaces.audioplayer.PlayBehavior;
 import com.amazon.ask.model.interfaces.audioplayer.PlayDirective;
-
-import org.springframework.beans.factory.annotation.Autowired;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 
+import static com.alexa.mimusica.beltran.utils.Slots.cleanSlot;
 import static com.amazon.ask.request.Predicates.intentName;
 
 @Component
 public class PlayAudioIntent implements IntentRequestHandler {
 
-    private static Logger logger = Logger.getLogger(PlayAudioIntent.class.getName());
+    private static final Logger log = LoggerFactory.getLogger(PlayAudioIntent.class);
+    private static final String REPROMPT_DEFAULT = "¿Qué quieres escuchar?";
 
-    @Autowired
-    private CancionDAO cancionDAO;
+    private final CancionDAO cancionDAO;
 
+    public PlayAudioIntent(CancionDAO cancionDAO) {
+        this.cancionDAO = Objects.requireNonNull(cancionDAO, "CancionDAO must not be null");
+    }
 
     @Override
     public boolean canHandle(HandlerInput input, IntentRequest intentRequest) {
@@ -40,99 +43,132 @@ public class PlayAudioIntent implements IntentRequestHandler {
 
     @Override
     public Optional<Response> handle(HandlerInput input, IntentRequest intentRequest) {
+        log.info("Ejecutando PlayAudioIntent");
 
-        logger.log(Level.INFO, "PlayAudioIntent");
+        String disco = cleanSlot(Slots.getSlots(input, "disco"));
+        String grupo = cleanSlot(Slots.getSlots(input, "grupo"));
+        String titulo = cleanSlot(Slots.getSlots(input, "titulo"));
 
-        String disco = Slots.getSlots(input, "disco");
-        String grupo = Slots.getSlots(input, "grupo");
-        String titulo = Slots.getSlots(input,"titulo");
-
-        Map<String, Object> attributes = Persistencia.getPersistedAttributes(input);
-
-        Cancion cancion = null;
-        List<Cancion> playList = null;
-
-        Integer numeroCancion = null;
-
-        String speech;
-        String reprompt = "¿Qué quieres escuchar?";
-
-        if(disco != null) {
-            logger.log(Level.INFO, "disco " +  disco);
-
-            playList = cancionDAO.getCancionesByGrupoDisco(grupo, disco);
-
-            if (playList.isEmpty())
-                speech = "No existe el disco " + disco + " de " + grupo + " ¿Qué quieres escuchar?";
-
-            else {
-
-                numeroCancion = 0;
-
-                cancion = playList.get(numeroCancion);
-
-                speech = "Reproduciendo el disco " + cancion.getDisco() + " de " + cancion.getAutor();
-            }
-
-        }
-        else if(titulo != null ) {
-            logger.log(Level.INFO, "cancion");
-
-            cancion = cancionDAO.getCancionByAutorTituloDisco(grupo,titulo, null);
-
-            logger.log(Level.INFO, "titulo: " + titulo + " - grupo: " + grupo);
-
-            if (cancion == null)
-                speech = "No existe la canción " + titulo + " de " + grupo + " ¿Qué quieres escuchar?";
-
-            else
-                speech = "Reproduciendo la canción " + cancion.getTitulo() + " de " + cancion.getAutor();
-
-        }
-        else {
-            logger.log(Level.INFO, "grupo");
-
-            playList = cancionDAO.getCancionesByGrupo(grupo);
-
-            if(playList.isEmpty())
-                speech = "No existe el grupo " + grupo + " ¿Qué quieres escuchar?";
-
-            else {
-                numeroCancion = 0;
-
-                cancion = playList.get(numeroCancion);
-
-                speech = "Reproduciendo canciones de " + cancion.getAutor();
-            }
-
+        if (grupo == null && titulo != null && titulo.contains(" de ")) {
+            int lastDe = titulo.lastIndexOf(" de ");
+            grupo = cleanSlot(titulo.substring(lastDe + 4));
+            titulo = cleanSlot(titulo.substring(0, lastDe));
+            log.info("Slot rescatado desde titulo -> titulo='{{}}', grupo='{{}}'", titulo, grupo);
         }
 
+        PlaybackSelection selection = resolvePlayback(disco, grupo, titulo);
 
-        if(cancion == null)
+        if (selection.cancion() == null) {
             return input.getResponseBuilder()
-                    .withSpeech(speech)
-                    .withReprompt(reprompt)
+                    .withSpeech(selection.speech())
+                    .withReprompt(REPROMPT_DEFAULT)
                     .build();
+        }
 
-        attributes.put("numeroCancion", numeroCancion);
+        persistPlaybackState(input, selection);
 
-        List<Map<String, Object>> mapList = (playList != null) ? Convert.toMapList(playList) : null;
-        attributes.put("playList", mapList);
-
-        attributes.put("cancion", Convert.toMap(cancion));
-
-        Persistencia.savePersistedAttributes(input, attributes);
-
-        logger.log(Level.INFO, cancion.getTitulo());
+        Cancion cancion = selection.cancion();
+        log.info("Reproduciendo canción: {{}}", cancion.getTitulo());
 
         PlayDirective playDirective = Musica.playCancion(PlayBehavior.REPLACE_ALL, cancion, 0L, null);
 
         return input.getResponseBuilder()
-                .withSpeech(speech)
+                .withSpeech(selection.speech())
                 .addDirective(playDirective)
                 .withShouldEndSession(true)
                 .build();
     }
 
+    private PlaybackSelection resolvePlayback(String disco, String grupo, String titulo) {
+        if (disco != null) {
+            return selectByDisco(grupo, disco);
+        }
+        if (titulo != null) {
+            return selectByTitulo(grupo, titulo);
+        }
+        return selectByGrupo(grupo);
+    }
 
+    private PlaybackSelection selectByDisco(String grupo, String disco) {
+        log.info("Buscando disco '{{}}' del grupo '{{}}'", disco, grupo);
+        List<Cancion> playList = cancionDAO.getCancionesByGrupoDisco(grupo, disco);
+        if (playList.isEmpty()) {
+            return new PlaybackSelection(
+                    null,
+                    null,
+                    0,
+                    "No existe el disco " + disco + " de " + safeLabel(grupo) + ". " + REPROMPT_DEFAULT
+            );
+        }
+        Cancion cancion = playList.get(0);
+        return new PlaybackSelection(
+                cancion,
+                playList,
+                0,
+                "Reproduciendo el disco " + cancion.getDisco() + " de " + cancion.getAutor()
+        );
+    }
+
+    private PlaybackSelection selectByTitulo(String grupo, String titulo) {
+        log.info("Buscando canción '{{}}' del grupo '{{}}'", titulo, grupo);
+        Cancion cancion = cancionDAO.getCancionByAutorTituloDisco(grupo, titulo, null);
+        if (cancion == null) {
+            return new PlaybackSelection(
+                    null,
+                    null,
+                    null,
+                    "No existe la canción " + titulo + " de " + safeLabel(grupo) + ". " + REPROMPT_DEFAULT
+            );
+        }
+        return new PlaybackSelection(
+                cancion,
+                null,
+                null,
+                "Reproduciendo la canción " + cancion.getTitulo() + " de " + cancion.getAutor()
+        );
+    }
+
+    private PlaybackSelection selectByGrupo(String grupo) {
+        log.info("Buscando canciones del grupo '{{}}'", grupo);
+        List<Cancion> playList = cancionDAO.getCancionesByGrupo(grupo);
+        if (playList.isEmpty()) {
+            return new PlaybackSelection(
+                    null,
+                    null,
+                    0,
+                    "No existe el grupo " + safeLabel(grupo) + ". " + REPROMPT_DEFAULT
+            );
+        }
+        Cancion cancion = playList.get(0);
+        return new PlaybackSelection(
+                cancion,
+                playList,
+                0,
+                "Reproduciendo canciones de " + cancion.getAutor()
+        );
+    }
+
+    private void persistPlaybackState(HandlerInput input, PlaybackSelection selection) {
+        Map<String, Object> attributes = Persistencia.getPersistedAttributes(input);
+        attributes.put("numeroCancion", selection.numeroCancion());
+        List<Map<String, Object>> mapList = (selection.playList() != null)
+                ? Convert.toMapList(selection.playList())
+                : null;
+        attributes.put("playList", mapList);
+        attributes.put("cancion", Convert.toMap(selection.cancion()));
+        Persistencia.savePersistedAttributes(input, attributes);
+    }
+
+
+
+    private static String safeLabel(String value) {
+        return value != null ? value : "ese grupo";
+    }
+
+    private record PlaybackSelection(
+            Cancion cancion,
+            List<Cancion> playList,
+            Integer numeroCancion,
+            String speech
+    ) { }
 }

@@ -12,24 +12,30 @@ import com.amazon.ask.model.IntentRequest;
 import com.amazon.ask.model.Response;
 import com.amazon.ask.model.interfaces.audioplayer.PlayBehavior;
 import com.amazon.ask.model.interfaces.audioplayer.PlayDirective;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 
+import static com.alexa.mimusica.beltran.utils.Slots.cleanSlot;
 import static com.amazon.ask.request.Predicates.intentName;
 
 @Component
 public class PlayListIntent implements IntentRequestHandler {
 
-    private static Logger logger = Logger.getLogger(PlayListIntent.class.getName());
+    private static final Logger log = LoggerFactory.getLogger(PlayListIntent.class);
+    private static final String REPROMPT_DEFAULT = "¿Qué quieres escuchar?";
+    private static final int FIRST_TRACK_INDEX = 0;
 
-    @Autowired
-    private CancionDAO cancionDAO;
+    private final CancionDAO cancionDAO;
+
+    public PlayListIntent(CancionDAO cancionDAO) {
+        this.cancionDAO = Objects.requireNonNull(cancionDAO, "CancionDAO must not be null");
+    }
 
     @Override
     public boolean canHandle(HandlerInput input, IntentRequest intentRequest) {
@@ -38,35 +44,53 @@ public class PlayListIntent implements IntentRequestHandler {
 
     @Override
     public Optional<Response> handle(HandlerInput input, IntentRequest intentRequest) {
-        logger.log(Level.INFO, "PlayListIntent");
+        log.info("Ejecutando PlayListIntent");
 
-        String usuario = Slots.getSlots(input, "usuario");
+        String usuario = cleanSlot(Slots.getSlots(input, "usuario"));
+        log.info("usuario='{}'", usuario);
 
-        logger.log(Level.INFO, "usuario " + usuario);
-
-        Integer numeroCancion = 0;
-
-        Map<String, Object> attributes = Persistencia.getPersistedAttributes(input);
-        attributes.put("usuario", usuario);
+        if (usuario == null) {
+            return input.getResponseBuilder()
+                    .withSpeech("No he entendido de qué usuario quieres la lista. " + REPROMPT_DEFAULT)
+                    .withReprompt(REPROMPT_DEFAULT)
+                    .build();
+        }
 
         List<Cancion> playList = cancionDAO.getPlaylistByUsuario(usuario);
+        if (playList == null || playList.isEmpty()) {
+            return input.getResponseBuilder()
+                    .withSpeech("No he encontrado canciones en la lista de " + usuario + ". " + REPROMPT_DEFAULT)
+                    .withReprompt(REPROMPT_DEFAULT)
+                    .build();
+        }
 
-        Cancion cancion = playList.get(numeroCancion);
-
-        attributes.put("numeroCancion", numeroCancion);
-        attributes.put("playList", Convert.toMapList(playList));
-        attributes.put("cancion", Convert.toMap(cancion));
-
-        Persistencia.savePersistedAttributes(input,attributes);
+        Cancion cancion = playList.get(FIRST_TRACK_INDEX);
+        persistPlaybackState(input, usuario, playList, cancion);
 
         PlayDirective playDirective = Musica.playCancion(PlayBehavior.REPLACE_ALL, cancion, 0L, null);
-
-        String speech = "Reproduciendo la lista de canciones de " + cancion.getPropietario();
+        String propietario = (cancion.getPropietario() != null && !cancion.getPropietario().isBlank())
+                ? cancion.getPropietario()
+                : usuario;
+        String speech = "Reproduciendo la lista de canciones de " + propietario;
 
         return input.getResponseBuilder()
-                        .withSpeech(speech)
-                        .addDirective(playDirective)
-                        .withShouldEndSession(true)
-                        .build();
+                .withSpeech(speech)
+                .addDirective(playDirective)
+                .withShouldEndSession(true)
+                .build();
+    }
+
+    private void persistPlaybackState(
+            HandlerInput input,
+            String usuario,
+            List<Cancion> playList,
+            Cancion cancion
+    ) {
+        Map<String, Object> attributes = Persistencia.getPersistedAttributes(input);
+        attributes.put("usuario", usuario);
+        attributes.put("numeroCancion", FIRST_TRACK_INDEX);
+        attributes.put("playList", Convert.toMapList(playList));
+        attributes.put("cancion", Convert.toMap(cancion));
+        Persistencia.savePersistedAttributes(input, attributes);
     }
 }

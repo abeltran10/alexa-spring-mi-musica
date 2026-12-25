@@ -5,18 +5,20 @@ import com.amazon.ask.dispatcher.request.handler.HandlerInput;
 import com.amazon.ask.dispatcher.request.handler.impl.IntentRequestHandler;
 import com.amazon.ask.model.IntentRequest;
 import com.amazon.ask.model.Response;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.util.Map;
 import java.util.Optional;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 
 import static com.amazon.ask.request.Predicates.intentName;
 
 @Component
 public class HelpIntent implements IntentRequestHandler {
-    private static Logger logger = Logger.getLogger(HelpIntent.class.getName());
+
+    private static final Logger log = LoggerFactory.getLogger(HelpIntent.class);
+    private static final String REPROMPT_HELP = "Vamos, di, pon tal canción de tal grupo.";
 
     @Override
     public boolean canHandle(HandlerInput input, IntentRequest intentRequest) {
@@ -25,18 +27,25 @@ public class HelpIntent implements IntentRequestHandler {
 
     @Override
     public Optional<Response> handle(HandlerInput input, IntentRequest intentRequest) {
-        logger.log(Level.INFO, "HelpIntent");
+        log.info("Ejecutando AMAZON.HelpIntent");
 
         Map<String, Object> attributes = Persistencia.getPersistedAttributes(input);
-        String usuario = (String) attributes.get("usuario");
+        String usuario = asNonBlankString(attributes.get("usuario"));
 
-        String speech = "Hola " + usuario + ", estás en mi música. Prueba a decir, pon el disco tal de grupo tal";
-        String reprompt = "Vamos, di, pon tal cancion de tal grupo";
-
+        String greeting = (usuario != null) ? "Hola " + usuario + ", " : "Hola, ";
+        String speech = greeting + "estás en mi música. Prueba a decir, pon el disco tal de grupo tal.";
 
         return input.getResponseBuilder()
                 .withSpeech(speech)
-                .withReprompt(reprompt)
+                .withReprompt(REPROMPT_HELP)
                 .build();
+    }
+
+    private static String asNonBlankString(Object value) {
+        if (value instanceof String str) {
+            String trimmed = str.trim();
+            return trimmed.isEmpty() ? null : trimmed;
+        }
+        return null;
     }
 }

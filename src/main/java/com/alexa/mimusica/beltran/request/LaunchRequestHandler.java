@@ -27,7 +27,7 @@ public class LaunchRequestHandler implements RequestHandler {
         logger.log(Level.INFO, "LaunchRequestHandler");
 
         String speechText = "Saludos, ¿qué quieres escuchar?";
-        String reprompt = "Disculpa, no te he oido. ¿Qué quires escuchar?";
+        String reprompt = "Disculpa, no te he oído. ¿Qué quires escuchar?";
 
         return input.getResponseBuilder()
                 .withSpeech(speechText)

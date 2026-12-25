@@ -4,18 +4,20 @@ import com.amazon.ask.dispatcher.request.handler.HandlerInput;
 import com.amazon.ask.dispatcher.request.handler.impl.IntentRequestHandler;
 import com.amazon.ask.model.IntentRequest;
 import com.amazon.ask.model.Response;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.util.Optional;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 
 import static com.amazon.ask.request.Predicates.intentName;
 
 @Component
 public class FallbackIntent implements IntentRequestHandler {
-    private Logger logger = Logger.getLogger(FallbackIntent.class.getName());
 
+    private static final Logger log = LoggerFactory.getLogger(FallbackIntent.class);
+    private static final String SPEECH_FALLBACK = "No te he entendido. ¿Qué quieres decir?";
+    private static final String REPROMPT_FALLBACK = "¿Qué canción, disco o grupo quieres escuchar?";
 
     @Override
     public boolean canHandle(HandlerInput input, IntentRequest intentRequest) {
@@ -24,9 +26,12 @@ public class FallbackIntent implements IntentRequestHandler {
 
     @Override
     public Optional<Response> handle(HandlerInput input, IntentRequest intentRequest) {
-        logger.log(Level.INFO, "FallbackIntent");
+        log.info("Ejecutando AMAZON.FallbackIntent");
 
-
-        return input.getResponseBuilder().withSpeech("No te he entendido. ¿Qué quieres decir?").withShouldEndSession(false).build();
+        return input.getResponseBuilder()
+                .withSpeech(SPEECH_FALLBACK)
+                .withReprompt(REPROMPT_FALLBACK)
+                .withShouldEndSession(false)
+                .build();
     }
 }

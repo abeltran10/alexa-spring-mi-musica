@@ -3,9 +3,7 @@ target/
 !**/src/main/**
 !**/src/test/**
 
-src/main/resources/application.properties
-src/main/resources/mi-app-alexa-musica.json
-
+/src/main/resources/credentials-google.json
 ### STS ###
 .apt_generated
 .classpath
@@ -31,3 +29,4 @@ build/
 
 ### VS Code ###
 .vscode/
+

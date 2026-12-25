@@ -3,21 +3,21 @@ package com.alexa.mimusica.beltran.request;
 import com.alexa.mimusica.beltran.utils.Persistencia;
 import com.amazon.ask.dispatcher.request.handler.HandlerInput;
 import com.amazon.ask.dispatcher.request.handler.RequestHandler;
+import com.amazon.ask.model.Request;
 import com.amazon.ask.model.Response;
 import com.amazon.ask.model.SessionEndedRequest;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.util.Optional;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 
 import static com.amazon.ask.request.Predicates.requestType;
 
-
 @Component
 public class EndSession implements RequestHandler {
-    private Logger logger = Logger.getLogger(EndSession.class.getName());
 
+    private static final Logger log = LoggerFactory.getLogger(EndSession.class);
 
     @Override
     public boolean canHandle(HandlerInput input) {
@@ -26,9 +26,25 @@ public class EndSession implements RequestHandler {
 
     @Override
     public Optional<Response> handle(HandlerInput input) {
-        logger.log(Level.WARNING, "EndSession");
+        Request request = input.getRequestEnvelope().getRequest();
+        if (request instanceof SessionEndedRequest endedRequest) {
+            if (endedRequest.getError() != null) {
+                log.warn("EndSession con error: reason={}, type={}, message={}",
+                        endedRequest.getReason(),
+                        endedRequest.getError().getType(),
+                        endedRequest.getError().getMessage());
+            } else {
+                log.info("EndSession: reason={}", endedRequest.getReason());
+            }
+        } else {
+            log.warn("EndSession con request inesperado: {}", request);
+        }
 
-        Persistencia.deletePersistedAttributes(input);
+        try {
+            Persistencia.deletePersistedAttributes(input);
+        } catch (RuntimeException ex) {
+            log.error("No se pudieron eliminar los atributos persistidos al cerrar sesión", ex);
+        }
 
         return input.getResponseBuilder().build();
     }

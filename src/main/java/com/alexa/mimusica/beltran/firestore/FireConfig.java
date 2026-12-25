@@ -2,38 +2,23 @@ package com.alexa.mimusica.beltran.firestore;
 
 import com.google.auth.oauth2.GoogleCredentials;
 import com.google.cloud.firestore.Firestore;
-import com.google.firebase.FirebaseApp;
-import com.google.firebase.FirebaseOptions;
-import com.google.firebase.cloud.FirestoreClient;
+import com.google.cloud.firestore.FirestoreOptions;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-import javax.annotation.PostConstruct;
-import java.io.FileInputStream;
 import java.io.IOException;
-import java.io.InputStream;
 
 @Configuration
 public class FireConfig {
 
     @Bean
-    public Firestore getDb() {
-        return FirestoreClient.getFirestore();
-    }
-
-
-    @PostConstruct
-    public void init() throws IOException {
-
-        InputStream inputStream = FireConfig.class.getClassLoader().getResourceAsStream("mi-app-alexa-musica.json");
-        GoogleCredentials credentials = GoogleCredentials.fromStream(inputStream);
-//          GoogleCredentials credentials = GoogleCredentials.getApplicationDefault();
-        FirebaseOptions options = new FirebaseOptions.Builder()
-                .setCredentials(credentials)
+    public Firestore firestore(
+            @Value("${project.id}") String projectId) throws IOException {
+        FirestoreOptions options = FirestoreOptions.newBuilder()
+                .setProjectId(projectId)
+                .setCredentials(GoogleCredentials.getApplicationDefault())
                 .build();
-
-        FirebaseApp.initializeApp(options);
-
+        return options.getService();
     }
-
 }
