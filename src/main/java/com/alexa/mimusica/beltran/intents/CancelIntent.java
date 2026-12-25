@@ -32,7 +32,6 @@ public class CancelIntent implements IntentRequestHandler {
 
         try {
             Map<String, Object> attributes = Persistencia.getPersistedAttributes(input);
-            attributes.put("isPlayback", false);
             attributes.put("isEnqueue", false);
             Persistencia.savePersistedAttributes(input, attributes);
         } catch (RuntimeException ex) {
