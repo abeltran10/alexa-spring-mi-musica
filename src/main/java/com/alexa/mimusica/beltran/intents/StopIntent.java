@@ -30,7 +30,6 @@ public class StopIntent implements IntentRequestHandler {
 
         if (isAudioPlaying(input)) {
             return input.getResponseBuilder()
-                    .addDirective(Musica.stop())
                     .withSpeech("Música detenida")
                     .withShouldEndSession(true)
                     .build();

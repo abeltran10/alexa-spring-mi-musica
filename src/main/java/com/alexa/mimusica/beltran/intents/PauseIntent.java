@@ -29,7 +29,6 @@ public class PauseIntent implements IntentRequestHandler {
         log.info("Ejecutando AMAZON.PauseIntent");
 
         return input.getResponseBuilder()
-                .addDirective(Musica.stop())
                 .withSpeech(SPEECH_PAUSED)
                 .withShouldEndSession(true)
                 .build();

@@ -39,7 +39,6 @@ public class CancelIntent implements IntentRequestHandler {
         }
 
         return input.getResponseBuilder()
-                .addDirective(Musica.stop())
                 .withSpeech(SPEECH_CANCEL)
                 .withShouldEndSession(true)
                 .build();

@@ -35,7 +35,6 @@ public class PlaybackFinished implements RequestHandler {
         List<Map<String, Object>> playList = (List<Map<String, Object>>)attributes.get("playList");
         boolean isEnqueue = Boolean.TRUE.equals(asBoolean(attributes.get("isEnqueue")));
 
-        attributes.put("isPlayback", false);
         attributes.put("offset", 0L);
 
         boolean reachedEnd = isPlaylistEnd(index, playList, isEnqueue);
