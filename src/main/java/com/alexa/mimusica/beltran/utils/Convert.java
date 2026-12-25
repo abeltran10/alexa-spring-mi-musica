@@ -34,9 +34,7 @@ public class Convert {
     public static List<Map<String, Object>> toMapList(List list) {
         List<Map<String, Object>> mapList = new ArrayList<>();
 
-        list.forEach( e -> {
-            mapList.add(toMap(e));
-        });
+        list.forEach(item -> mapList.add(toMap(item)));
 
         return mapList;
     }
