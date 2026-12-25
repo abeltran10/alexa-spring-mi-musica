@@ -9,33 +9,43 @@ import org.springframework.stereotype.Component;
 
 import java.util.Map;
 import java.util.Optional;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 
 import static com.amazon.ask.request.Predicates.intentName;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 @Component
 public class ContinueIntent implements IntentRequestHandler {
-    private static Logger logger = Logger.getLogger(ContinueIntent.class.getName());
 
-
+    private static final Logger log = LoggerFactory.getLogger(ContinueIntent.class);
+    private static final String SPEECH_PROMPT = "¿Qué canción quieres escuchar ahora?";
+    private static final String REPROMPT_PROMPT = "¿Qué quieres escuchar?";
 
     @Override
     public boolean canHandle(HandlerInput input, IntentRequest intentRequest) {
+        if (!input.matches(intentName("AMAZON.ContinueIntent"))) {
+            return false;
+        }
         Map<String, Object> attributes = Persistencia.getPersistedAttributes(input);
-
-        Boolean isEnd = (Boolean) attributes.get("isEnd");
-
-        return (isEnd && input.matches(intentName("AMAZON.ResumeIntent")));
+        Boolean isEnd = asBoolean(attributes.get("isEnd"));
+        return Boolean.TRUE.equals(isEnd);
     }
 
     @Override
     public Optional<Response> handle(HandlerInput input, IntentRequest intentRequest) {
-        logger.log(Level.INFO, "ContinueIntent");
+        log.info("Ejecutando AMAZON.ContinueIntent");
 
-        String speech = "¿Qué canción quires escuchar ahora?";
-        String reprompt = "¿Qué quieres escuchar?";
+        return input.getResponseBuilder()
+                .withSpeech(SPEECH_PROMPT)
+                .withReprompt(REPROMPT_PROMPT)
+                .build();
+    }
 
-        return input.getResponseBuilder().withSpeech(speech).withReprompt(reprompt).build();
+    private static Boolean asBoolean(Object value) {
+        if (value instanceof Boolean b) {
+            return b;
+        }
+        return value != null ? Boolean.parseBoolean(value.toString()) : null;
     }
 }

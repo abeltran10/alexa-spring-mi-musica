@@ -14,14 +14,16 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 
 import static com.amazon.ask.request.Predicates.requestType;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 @Component
 public class PlaybackNearlyFinished implements RequestHandler {
-    private static Logger logger = Logger.getLogger(PlaybackNearlyFinished.class.getName());
+
+    private static final Logger log = LoggerFactory.getLogger(PlaybackNearlyFinished.class);
 
     @Override
     public boolean canHandle(HandlerInput input) {
@@ -30,46 +32,62 @@ public class PlaybackNearlyFinished implements RequestHandler {
 
     @Override
     public Optional<Response> handle(HandlerInput input) {
-        logger.log(Level.INFO, "PlaybackNearlyFinished");
+        log.info("Ejecutando PlaybackNearlyFinished");
 
         Map<String, Object> attributes = Persistencia.getPersistedAttributes(input);
 
-        //Firebase lo interpreta como Long y no puede hacer cast directo a Integer
-        Long numeroCancion = (Long) attributes.get("numeroCancion");
+        Long numeroCancion = asLong(attributes.get("numeroCancion"));
+        List<Map<String, Object>> playList = (List<Map<String, Object>>)attributes.get("playList");
 
-        Map<String, Object> cancionMap = (Map<String, Object>) attributes.get("cancion");
+        if (playList == null || playList.isEmpty() || numeroCancion == null) {
+            log.warn("Estado insuficiente para encolar siguiente pista: playList={}, numeroCancion={}",
+                    playList, numeroCancion);
+            return input.getResponseBuilder().build();
+        }
+
+        Map<String, Object> cancionMap = (Map<String, Object>)attributes.get("cancion");
+        if (cancionMap == null || cancionMap.isEmpty()) {
+            log.warn("No hay canción actual persistida para obtener expectedPreviousToken");
+            return input.getResponseBuilder().build();
+        }
+
         Cancion cancionActual = new Cancion(cancionMap);
+        int indiceActual = numeroCancion.intValue();
+        int siguienteIndice = indiceActual + 1;
 
-        List<Map<String, Object>> playList = (List<Map<String,Object>>) attributes.get("playList");
+        if (indiceActual >= 0 && siguienteIndice < playList.size()) {
+            Cancion cancionSiguiente = new Cancion(playList.get(siguienteIndice));
 
-        Optional<Response> response = input.getResponseBuilder().build();
+            PlayDirective playDirective = Musica.playCancion(
+                    PlayBehavior.ENQUEUE,
+                    cancionSiguiente,
+                    0L,
+                    cancionActual.getToken()
+            );
 
-        if(playList == null || numeroCancion == null)
-            return response;
-
-
-        if((numeroCancion.intValue() + 1) < playList.size()) {
-
-            numeroCancion++;
-
-            Cancion cancionSiguiente = new Cancion(playList.get(numeroCancion.intValue()));
-
-            PlayDirective playDirective = Musica.playCancion(PlayBehavior.ENQUEUE, cancionSiguiente, 0L, cancionActual.getToken());
-
+            attributes.put("numeroCancion", (long) siguienteIndice);
             attributes.put("isEnqueue", true);
+            Persistencia.savePersistedAttributes(input, attributes);
 
-            response = input.getResponseBuilder()
+            log.info("Encolada canción [{}]: {} (prevToken={})",
+                    siguienteIndice, cancionSiguiente.getTitulo(), cancionActual.getToken());
+
+            return input.getResponseBuilder()
                     .addDirective(playDirective)
                     .build();
         }
-        else
-            numeroCancion = null;
 
-        attributes.put("numeroCancion", numeroCancion);
-
+        log.info("No hay más canciones para encolar (índice actual={})", indiceActual);
+        attributes.put("isEnqueue", false);
         Persistencia.savePersistedAttributes(input, attributes);
 
-        return response;
+        return input.getResponseBuilder().build();
     }
 
+    private static Long asLong(Object value) {
+        if (value instanceof Number n) {
+            return n.longValue();
+        }
+        return null;
+    }
 }

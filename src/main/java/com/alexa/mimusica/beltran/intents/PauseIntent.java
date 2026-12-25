@@ -10,37 +10,44 @@ import org.springframework.stereotype.Component;
 
 import java.util.Map;
 import java.util.Optional;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 
 import static com.amazon.ask.request.Predicates.intentName;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 @Component
 public class PauseIntent implements IntentRequestHandler {
-    private static Logger logger = Logger.getLogger(PauseIntent.class.getName());
 
+    private static final Logger log = LoggerFactory.getLogger(PauseIntent.class);
+    private static final String SPEECH_PAUSED = "Música detenida";
 
     @Override
     public boolean canHandle(HandlerInput input, IntentRequest intentRequest) {
+        if (!input.matches(intentName("AMAZON.StopIntent"))
+                && !input.matches(intentName("AMAZON.PauseIntent"))) {
+            return false;
+        }
         Map<String, Object> attributes = Persistencia.getPersistedAttributes(input);
-
-        Boolean isPlayback = (Boolean) attributes.get("isPlayback");
-
-        return isPlayback && (input.matches(intentName("AMAZON.StopIntent"))
-                || input.matches(intentName("AMAZON.CancelIntent"))
-                || input.matches(intentName("AMAZON.PauseIntent")));
-
+        Boolean isPlayback = asBoolean(attributes.get("isPlayback"));
+        return Boolean.TRUE.equals(isPlayback);
     }
 
     @Override
     public Optional<Response> handle(HandlerInput input, IntentRequest intentRequest) {
-        logger.log(Level.INFO,"PauseIntent");
-
-        String speech = "Música detenida";
+        log.info("Ejecutando PauseIntent (reproducción activa)");
 
         return input.getResponseBuilder()
                 .addDirective(Musica.stop())
-                .withSpeech(speech)
+                .withSpeech(SPEECH_PAUSED)
+                .withShouldEndSession(true)
                 .build();
+    }
+
+    private static Boolean asBoolean(Object value) {
+        if (value instanceof Boolean b) {
+            return b;
+        }
+        return value != null ? Boolean.parseBoolean(value.toString()) : null;
     }
 }

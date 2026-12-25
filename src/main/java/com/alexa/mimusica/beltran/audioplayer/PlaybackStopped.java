@@ -9,16 +9,17 @@ import org.springframework.stereotype.Component;
 
 import java.util.Map;
 import java.util.Optional;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 
 import static com.amazon.ask.request.Predicates.requestType;
 
+import com.amazon.ask.model.Request;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @Component
 public class PlaybackStopped implements RequestHandler {
-    private static Logger logger = Logger.getLogger(PlaybackStopped.class.getName());
 
+    private static final Logger log = LoggerFactory.getLogger(PlaybackStopped.class);
 
     @Override
     public boolean canHandle(HandlerInput input) {
@@ -27,18 +28,22 @@ public class PlaybackStopped implements RequestHandler {
 
     @Override
     public Optional<Response> handle(HandlerInput input) {
-        logger.log(Level.INFO, "PlaybackStopped");
+        log.info("Ejecutando PlaybackStopped");
 
-        PlaybackStoppedRequest request = (PlaybackStoppedRequest) input.getRequestEnvelope().getRequest();
-        Long offset = request.getOffsetInMilliseconds();
+        Request request = input.getRequestEnvelope().getRequest();
+        long offset = 0L;
+        if (request instanceof PlaybackStoppedRequest stoppedRequest) {
+            Long reportedOffset = stoppedRequest.getOffsetInMilliseconds();
+            offset = (reportedOffset != null && reportedOffset >= 0L) ? reportedOffset : 0L;
+        }
 
         Map<String, Object> attributes = Persistencia.getPersistedAttributes(input);
-
         attributes.put("offset", offset);
         attributes.put("isPlayback", false);
 
         Persistencia.savePersistedAttributes(input, attributes);
 
+        log.info("Reproducción detenida en offset={} ms", offset);
         return input.getResponseBuilder().build();
     }
 }

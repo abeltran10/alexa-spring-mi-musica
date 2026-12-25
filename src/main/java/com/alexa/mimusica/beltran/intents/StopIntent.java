@@ -9,34 +9,44 @@ import org.springframework.stereotype.Component;
 
 import java.util.Map;
 import java.util.Optional;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 
 import static com.amazon.ask.request.Predicates.intentName;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 @Component
 public class StopIntent implements IntentRequestHandler {
-    private static Logger logger = Logger.getLogger(StopIntent.class.getName());
 
+    private static final Logger log = LoggerFactory.getLogger(StopIntent.class);
+    private static final String SPEECH_PROMPT =
+            "¿Qué canción quieres escuchar? Si prefieres salir, di salir.";
 
     @Override
     public boolean canHandle(HandlerInput input, IntentRequest intentRequest) {
+        if (!input.matches(intentName("AMAZON.StopIntent"))
+                && !input.matches(intentName("AMAZON.PauseIntent"))) {
+            return false;
+        }
         Map<String, Object> attributes = Persistencia.getPersistedAttributes(input);
-
-        Boolean isPlayback = (Boolean) attributes.get("isPlayback");
-
-        return !isPlayback  && (input.matches(intentName("AMAZON.StopIntent"))
-                || input.matches(intentName("AMAZON.CancelIntent"))
-                || input.matches(intentName("AMAZON.PauseIntent")));
+        boolean isPlayback = Boolean.TRUE.equals(asBoolean(attributes.get("isPlayback")));
+        return !isPlayback;
     }
 
     @Override
     public Optional<Response> handle(HandlerInput input, IntentRequest intentRequest) {
-        logger.log(Level.INFO, "StopIntent");
+        log.info("Ejecutando StopIntent (sin reproducción activa)");
 
-        String speech = "¿Qué canción quieres escuchar? Si prefieres salir, di, salir";
+        return input.getResponseBuilder()
+                .withSpeech(SPEECH_PROMPT)
+                .withReprompt(SPEECH_PROMPT)
+                .build();
+    }
 
-        return input.getResponseBuilder().withSpeech(speech).withReprompt(speech).build();
-
+    private static Boolean asBoolean(Object value) {
+        if (value instanceof Boolean b) {
+            return b;
+        }
+        return value != null ? Boolean.parseBoolean(value.toString()) : null;
     }
 }

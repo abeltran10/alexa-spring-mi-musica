@@ -13,39 +13,49 @@ import org.springframework.stereotype.Component;
 
 import java.util.Map;
 import java.util.Optional;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 
 import static com.amazon.ask.request.Predicates.intentName;
 
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 @Component
 public class ResumeIntent implements IntentRequestHandler {
-    private static Logger logger = Logger.getLogger(ResumeIntent.class.getName());
 
+    private static final Logger log = LoggerFactory.getLogger(ResumeIntent.class);
+    private static final String REPROMPT_DEFAULT = "¿Qué quieres escuchar?";
 
     @Override
     public boolean canHandle(HandlerInput input, IntentRequest intentRequest) {
+        if (!input.matches(intentName("AMAZON.ResumeIntent"))) {
+            return false;
+        }
         Map<String, Object> attributes = Persistencia.getPersistedAttributes(input);
-
-        Boolean isPlayback = (Boolean) attributes.get("isPlayback");
-        Boolean isEnd = (Boolean) attributes.get("isEnd");
-
-        return !isPlayback && !isEnd && input.matches(intentName("AMAZON.ResumeIntent"));
+        boolean isPlayback = Boolean.TRUE.equals(asBoolean(attributes.get("isPlayback")));
+        boolean isEnd = Boolean.TRUE.equals(asBoolean(attributes.get("isEnd")));
+        return !isPlayback && !isEnd;
     }
 
     @Override
     public Optional<Response> handle(HandlerInput input, IntentRequest intentRequest) {
-
-        logger.log(Level.INFO, "ResumeIntent");
+        log.info("Ejecutando AMAZON.ResumeIntent");
 
         Map<String, Object> attributes = Persistencia.getPersistedAttributes(input);
 
-        Long offset = (Long) attributes.get("offset");
+        Map<String, Object> cancionMap = (Map<String, Object>) attributes.get("cancion");
+        if (cancionMap == null || cancionMap.isEmpty()) {
+            log.warn("No hay canción persistida para reanudar");
+            return input.getResponseBuilder()
+                    .withSpeech("No tengo ninguna canción pausada para reanudar. " + REPROMPT_DEFAULT)
+                    .withReprompt(REPROMPT_DEFAULT)
+                    .build();
+        }
 
-        Map<String, Object> map = (Map<String, Object>) attributes.get("cancion");
-        logger.log(Level.INFO, map.toString());
+        long offset = asLongOrDefault(attributes.get("offset"), 0L);
+        Cancion cancion = new Cancion(cancionMap);
 
-        Cancion cancion = new Cancion(map);
+        log.info("Reanudando canción='{}' desde offset={} ms", cancion.getTitulo(), offset);
 
         PlayDirective playDirective = Musica.playCancion(PlayBehavior.REPLACE_ALL, cancion, offset, null);
 
@@ -54,6 +64,19 @@ public class ResumeIntent implements IntentRequestHandler {
                 .addDirective(playDirective)
                 .withShouldEndSession(true)
                 .build();
+    }
 
+    private static Boolean asBoolean(Object value) {
+        if (value instanceof Boolean b) {
+            return b;
+        }
+        return value != null ? Boolean.parseBoolean(value.toString()) : null;
+    }
+
+    private static long asLongOrDefault(Object value, long defaultValue) {
+        if (value instanceof Number n) {
+            return n.longValue();
+        }
+        return defaultValue;
     }
 }

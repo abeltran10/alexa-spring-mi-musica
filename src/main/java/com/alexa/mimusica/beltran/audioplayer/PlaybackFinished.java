@@ -9,14 +9,18 @@ import org.springframework.stereotype.Component;
 
 import java.util.Map;
 import java.util.Optional;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 
 import static com.amazon.ask.request.Predicates.requestType;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.List;
+
 @Component
 public class PlaybackFinished implements RequestHandler {
-    private static Logger logger = Logger.getLogger(PlaybackFinished.class.getName());
+
+    private static final Logger log = LoggerFactory.getLogger(PlaybackFinished.class);
 
     @Override
     public boolean canHandle(HandlerInput input) {
@@ -25,19 +29,54 @@ public class PlaybackFinished implements RequestHandler {
 
     @Override
     public Optional<Response> handle(HandlerInput input) {
-        logger.log(Level.INFO, "PlaybackFinished");
+        log.info("Ejecutando PlaybackFinished");
 
         Map<String, Object> attributes = Persistencia.getPersistedAttributes(input);
 
-        Long index = (Long) attributes.get("numeroCancion");
+        Long index = asLong(attributes.get("numeroCancion"));
+        List<Map<String, Object>> playList = (List<Map<String, Object>>)attributes.get("playList");
+        boolean isEnqueue = Boolean.TRUE.equals(asBoolean(attributes.get("isEnqueue")));
 
         attributes.put("isPlayback", false);
+        attributes.put("offset", 0L);
 
-        if(index == null)
+        boolean reachedEnd = isPlaylistEnd(index, playList, isEnqueue);
+        if (reachedEnd) {
             attributes.put("isEnd", true);
+            attributes.put("isEnqueue", false);
+            log.info("Fin de la reproducción detectado (isEnd=true, index={})", index);
+        } else {
+            attributes.put("isEnd", false);
+            log.info("Canción finalizada con continuación pendiente (index={}, isEnqueue={})", index, isEnqueue);
+        }
 
         Persistencia.savePersistedAttributes(input, attributes);
 
         return input.getResponseBuilder().build();
+    }
+
+    private static boolean isPlaylistEnd(Long index, List<Map<String, Object>> playList, boolean isEnqueue) {
+        if (index == null) {
+            return true;
+        }
+        if (playList == null || playList.isEmpty()) {
+            return !isEnqueue;
+        }
+        long effectiveIndex = isEnqueue ? index : index + 1L;
+        return effectiveIndex >= playList.size();
+    }
+
+    private static Long asLong(Object value) {
+        if (value instanceof Number n) {
+            return n.longValue();
+        }
+        return null;
+    }
+
+    private static Boolean asBoolean(Object value) {
+        if (value instanceof Boolean b) {
+            return b;
+        }
+        return value != null ? Boolean.parseBoolean(value.toString()) : null;
     }
 }

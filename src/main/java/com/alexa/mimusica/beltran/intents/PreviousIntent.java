@@ -1,6 +1,7 @@
 package com.alexa.mimusica.beltran.intents;
 
 import com.alexa.mimusica.beltran.model.Cancion;
+import com.alexa.mimusica.beltran.utils.Convert;
 import com.alexa.mimusica.beltran.utils.Musica;
 import com.alexa.mimusica.beltran.utils.Persistencia;
 import com.amazon.ask.dispatcher.request.handler.HandlerInput;
@@ -14,65 +15,87 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 
 import static com.amazon.ask.request.Predicates.intentName;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 @Component
 public class PreviousIntent implements IntentRequestHandler {
-    Logger logger = Logger.getLogger(PreviousIntent.class.getName());
 
+    private static final Logger log = LoggerFactory.getLogger(PreviousIntent.class);
 
     @Override
     public boolean canHandle(HandlerInput input, IntentRequest intentRequest) {
-
+        if (!input.matches(intentName("AMAZON.PreviousIntent"))) {
+            return false;
+        }
         Map<String, Object> attributes = Persistencia.getPersistedAttributes(input);
-
-        Boolean isPlayback = (Boolean) attributes.get("isPlayback");
-
-        return isPlayback && input.matches(intentName("AMAZON.PreviousIntent"));
+        Boolean isPlayback = asBoolean(attributes.get("isPlayback"));
+        return Boolean.TRUE.equals(isPlayback);
     }
 
     @Override
     public Optional<Response> handle(HandlerInput input, IntentRequest intentRequest) {
-        logger.log(Level.INFO, "PreviousIntent");
-
+        log.info("Ejecutando AMAZON.PreviousIntent");
 
         Map<String, Object> attributes = Persistencia.getPersistedAttributes(input);
 
-        //Firebase lo interpreta como Long y no puede hacer cast directo a Integer
-        Long numeroCancion = (Long) attributes.get("numeroCancion");
-
+        Long numeroCancion = asLong(attributes.get("numeroCancion"));
         List<Map<String, Object>> playList = (List<Map<String, Object>>) attributes.get("playList");
+        boolean isEnqueue = Boolean.TRUE.equals(asBoolean(attributes.get("isEnqueue")));
 
-        Boolean isEnqueue = (Boolean) attributes.get("isEnqueue");
-
-        Optional<Response> response = input.getResponseBuilder().build();
-
-        if(playList == null || numeroCancion == null)
-            return response;
-
-        if(isEnqueue)
-            numeroCancion--;
-
-        if((numeroCancion.intValue() - 1) >= 0) {
-
-            numeroCancion--;
-
-            Cancion cancionAnterior = new Cancion(playList.get(numeroCancion.intValue()));
-
-            attributes.put("numeroCancion", numeroCancion);
-
-            PlayDirective playDirective = Musica.playCancion(PlayBehavior.REPLACE_ALL, cancionAnterior, 0L, null);
-
-            response = input.getResponseBuilder().addDirective(playDirective).build();
+        if (playList == null || playList.isEmpty() || numeroCancion == null) {
+            log.warn("Estado insuficiente para PreviousIntent: playList={}, numeroCancion={}", playList, numeroCancion);
+            attributes.put("isEnqueue", false);
+            Persistencia.savePersistedAttributes(input, attributes);
+            return input.getResponseBuilder().build();
         }
 
-        attributes.put("isEnqueue", false);
+        long indiceActual = isEnqueue ? Math.max(0L, numeroCancion - 1L) : numeroCancion;
+        int anteriorIndice = (int) (indiceActual - 1L);
 
-        Persistencia.savePersistedAttributes(input, attributes);
+        Optional<Response> response;
+        if (anteriorIndice >= 0 && anteriorIndice < playList.size()) {
+            Cancion cancionAnterior = new Cancion(playList.get(anteriorIndice));
+
+            attributes.put("numeroCancion", (long) anteriorIndice);
+            attributes.put("cancion", Convert.toMap(cancionAnterior));
+            attributes.put("isEnqueue", false);
+            Persistencia.savePersistedAttributes(input, attributes);
+
+            log.info("Reproduciendo canción anterior [{}]: {}", anteriorIndice, cancionAnterior.getTitulo());
+            PlayDirective playDirective = Musica.playCancion(
+                    PlayBehavior.REPLACE_ALL, cancionAnterior, 0L, null
+            );
+            response = input.getResponseBuilder()
+                    .addDirective(playDirective)
+                    .build();
+        } else {
+            log.info("Inicio de la playlist alcanzado en índice {}", indiceActual);
+            attributes.put("isEnqueue", false);
+            Persistencia.savePersistedAttributes(input, attributes);
+            response = input.getResponseBuilder()
+                    .withSpeech("Ya estás en la primera canción de la lista.")
+                    .withShouldEndSession(true)
+                    .build();
+        }
 
         return response;
+    }
+
+    private static Boolean asBoolean(Object value) {
+        if (value instanceof Boolean b) {
+            return b;
+        }
+        return value != null ? Boolean.parseBoolean(value.toString()) : null;
+    }
+
+    private static Long asLong(Object value) {
+        if (value instanceof Number n) {
+            return n.longValue();
+        }
+        return null;
     }
 }
