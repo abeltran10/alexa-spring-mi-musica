@@ -32,7 +32,7 @@ public class AlexaConfiguration {
     private PauseIntent pauseIntent;
     private ResumeIntent resumeIntent;
     private StopIntent stopIntent;
-    private ContinueIntent continueIntent;
+    private CancelIntent cancelIntent;
 
     private PlaybackStarted playbackStarted;
     private PlaybackFinished playbackFinished;
@@ -47,7 +47,7 @@ public class AlexaConfiguration {
     @Autowired
     public AlexaConfiguration(LaunchRequestHandler launchRequestHandler, HelpIntent helpIntent, PlayAudioIntent playAudioIntent, PlayListIntent playListIntent
             ,NextIntent nextIntent, PreviousIntent previousIntent, PauseIntent pauseIntent, ResumeIntent resumeIntent, StopIntent stopIntent
-            ,ContinueIntent continueIntent, PlaybackStarted playbackStarted, PlaybackFinished playbackFinished, PlaybackStopped playbackStopped
+            ,CancelIntent cancelIntent, PlaybackStarted playbackStarted, PlaybackFinished playbackFinished, PlaybackStopped playbackStopped
             ,PlaybackNearlyFinished playbackNearlyFinished, PlaybackFailed playbackFailed, EndSession endSession, FallbackIntent fallbackIntent
             ,MyPersistenceAdapter myPersistenceAdapter)
     {
@@ -61,7 +61,7 @@ public class AlexaConfiguration {
         this.pauseIntent = pauseIntent;
         this.resumeIntent = resumeIntent;
         this.stopIntent = stopIntent;
-        this.continueIntent = continueIntent;
+        this.cancelIntent = cancelIntent;
         this.playbackStarted = playbackStarted;
         this.playbackFinished = playbackFinished;
         this.playbackStopped = playbackStopped;
@@ -93,7 +93,7 @@ public class AlexaConfiguration {
                 .addRequestHandler(pauseIntent)
                 .addRequestHandler(resumeIntent)
                 .addRequestHandler(stopIntent)
-                .addRequestHandler(continueIntent)
+                .addRequestHandler(cancelIntent)
                 .addRequestHandler(playbackStarted)
                 .addRequestHandler(playbackFinished)
                 .addRequestHandler(playbackStopped)
