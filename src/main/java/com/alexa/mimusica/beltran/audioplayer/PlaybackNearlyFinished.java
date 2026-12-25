@@ -1,6 +1,5 @@
 package com.alexa.mimusica.beltran.audioplayer;
 
-import com.alexa.mimusica.beltran.dao.CancionDAO;
 import com.alexa.mimusica.beltran.model.Cancion;
 import com.alexa.mimusica.beltran.utils.Musica;
 import com.alexa.mimusica.beltran.utils.Persistencia;
@@ -10,8 +9,6 @@ import com.amazon.ask.model.Response;
 import com.amazon.ask.model.interfaces.audioplayer.PlayBehavior;
 import com.amazon.ask.model.interfaces.audioplayer.PlayDirective;
 import com.amazon.ask.model.interfaces.audioplayer.PlaybackNearlyFinishedRequest;
-
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.List;

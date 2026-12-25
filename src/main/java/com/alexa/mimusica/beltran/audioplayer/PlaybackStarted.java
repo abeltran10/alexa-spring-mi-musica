@@ -1,15 +1,10 @@
 package com.alexa.mimusica.beltran.audioplayer;
 
-import com.alexa.mimusica.beltran.dao.CancionDAO;
 import com.alexa.mimusica.beltran.utils.Persistencia;
 import com.amazon.ask.dispatcher.request.handler.HandlerInput;
 import com.amazon.ask.dispatcher.request.handler.RequestHandler;
 import com.amazon.ask.model.Response;
 import com.amazon.ask.model.interfaces.audioplayer.PlaybackStartedRequest;
-
-
-
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
