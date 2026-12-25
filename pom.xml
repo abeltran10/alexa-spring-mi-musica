@@ -18,34 +18,26 @@
 
     <properties>
         <java.version>17</java.version>
+        <ask-sdk.version>2.30.0</ask-sdk.version>
+        <firebase-admin.version>9.2.0</firebase-admin.version>
     </properties>
 
     <dependencies>
-
         <dependency>
             <groupId>com.amazon.alexa</groupId>
             <artifactId>ask-sdk</artifactId>
-            <version>2.30.0</version>
+            <version>${ask-sdk.version}</version>
         </dependency>
-        <dependency>
-            <groupId>com.google.firebase</groupId>
-            <artifactId>firebase-admin</artifactId>
-            <version>6.13.0</version>
-        </dependency>
-
-
-        <dependency>
-            <groupId>org.apache.logging.log4j</groupId>
-            <artifactId>log4j-core</artifactId>
-            <version>2.13.1</version>
-        </dependency>
-
-
-
         <dependency>
             <groupId>com.amazon.alexa</groupId>
             <artifactId>ask-sdk-servlet-support</artifactId>
-            <version>2.30.0</version>
+            <version>${ask-sdk.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>com.google.firebase</groupId>
+            <artifactId>firebase-admin</artifactId>
+            <version>${firebase-admin.version}</version>
         </dependency>
 
         <dependency>
@@ -57,7 +49,11 @@
                     <artifactId>spring-boot-starter-logging</artifactId>
                 </exclusion>
             </exclusions>
+        </dependency>
 
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-log4j2</artifactId>
         </dependency>
 
         <dependency>
