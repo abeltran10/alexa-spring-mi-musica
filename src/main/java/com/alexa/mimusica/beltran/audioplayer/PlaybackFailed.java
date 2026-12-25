@@ -3,21 +3,19 @@ package com.alexa.mimusica.beltran.audioplayer;
 import com.alexa.mimusica.beltran.utils.Persistencia;
 import com.amazon.ask.dispatcher.request.handler.HandlerInput;
 import com.amazon.ask.dispatcher.request.handler.RequestHandler;
+import com.amazon.ask.model.Request;
 import com.amazon.ask.model.Response;
+import com.amazon.ask.model.interfaces.audioplayer.Error;
+import com.amazon.ask.model.interfaces.audioplayer.ErrorType;
 import com.amazon.ask.model.interfaces.audioplayer.PlaybackFailedRequest;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
+import java.util.Map;
 import java.util.Optional;
 
 import static com.amazon.ask.request.Predicates.requestType;
-
-import com.amazon.ask.model.Request;
-import com.amazon.ask.model.interfaces.audioplayer.Error;
-import com.amazon.ask.model.interfaces.audioplayer.ErrorType;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
-import java.util.Map;
 
 @Component
 public class PlaybackFailed implements RequestHandler {

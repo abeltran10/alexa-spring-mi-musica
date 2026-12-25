@@ -3,18 +3,17 @@ package com.alexa.mimusica.beltran.audioplayer;
 import com.alexa.mimusica.beltran.utils.Persistencia;
 import com.amazon.ask.dispatcher.request.handler.HandlerInput;
 import com.amazon.ask.dispatcher.request.handler.RequestHandler;
+import com.amazon.ask.model.Request;
 import com.amazon.ask.model.Response;
 import com.amazon.ask.model.interfaces.audioplayer.PlaybackStoppedRequest;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.util.Map;
 import java.util.Optional;
 
 import static com.amazon.ask.request.Predicates.requestType;
-
-import com.amazon.ask.model.Request;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 @Component
 public class PlaybackStopped implements RequestHandler {
@@ -39,7 +38,6 @@ public class PlaybackStopped implements RequestHandler {
 
         Map<String, Object> attributes = Persistencia.getPersistedAttributes(input);
         attributes.put("offset", offset);
-        attributes.put("isPlayback", false);
 
         Persistencia.savePersistedAttributes(input, attributes);
 

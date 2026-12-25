@@ -5,10 +5,13 @@ import com.alexa.mimusica.beltran.utils.Musica;
 import com.alexa.mimusica.beltran.utils.Persistencia;
 import com.amazon.ask.dispatcher.request.handler.HandlerInput;
 import com.amazon.ask.dispatcher.request.handler.RequestHandler;
+import com.amazon.ask.model.Request;
 import com.amazon.ask.model.Response;
 import com.amazon.ask.model.interfaces.audioplayer.PlayBehavior;
 import com.amazon.ask.model.interfaces.audioplayer.PlayDirective;
 import com.amazon.ask.model.interfaces.audioplayer.PlaybackNearlyFinishedRequest;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -16,9 +19,6 @@ import java.util.Map;
 import java.util.Optional;
 
 import static com.amazon.ask.request.Predicates.requestType;
-
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 @Component
 public class PlaybackNearlyFinished implements RequestHandler {
@@ -34,14 +34,19 @@ public class PlaybackNearlyFinished implements RequestHandler {
     public Optional<Response> handle(HandlerInput input) {
         log.info("Ejecutando PlaybackNearlyFinished");
 
+        Request request = input.getRequestEnvelope().getRequest();
+        String requestToken = (request instanceof PlaybackNearlyFinishedRequest nearlyFinished)
+                ? nearlyFinished.getToken()
+                : null;
+
         Map<String, Object> attributes = Persistencia.getPersistedAttributes(input);
 
         Long numeroCancion = asLong(attributes.get("numeroCancion"));
         List<Map<String, Object>> playList = (List<Map<String, Object>>)attributes.get("playList");
 
         if (playList == null || playList.isEmpty() || numeroCancion == null) {
-            log.warn("Estado insuficiente para encolar siguiente pista: playList={}, numeroCancion={}",
-                    playList, numeroCancion);
+            log.warn("Estado insuficiente para encolar siguiente pista: playListSize={}, numeroCancion={}",
+                    playList != null ? playList.size() : null, numeroCancion);
             return input.getResponseBuilder().build();
         }
 
@@ -52,17 +57,25 @@ public class PlaybackNearlyFinished implements RequestHandler {
         }
 
         Cancion cancionActual = new Cancion(cancionMap);
+        String previousToken = cancionActual.getToken() != null ? cancionActual.getToken() : requestToken;
+
         int indiceActual = numeroCancion.intValue();
         int siguienteIndice = indiceActual + 1;
 
         if (indiceActual >= 0 && siguienteIndice < playList.size()) {
-            Cancion cancionSiguiente = new Cancion(playList.get(siguienteIndice));
+            Map<String, Object> siguienteMap = playList.get(siguienteIndice);
+            if (siguienteMap == null || siguienteMap.isEmpty()) {
+                log.warn("Entrada inválida en playList para índice {}", siguienteIndice);
+                return input.getResponseBuilder().build();
+            }
+
+            Cancion cancionSiguiente = new Cancion(siguienteMap);
 
             PlayDirective playDirective = Musica.playCancion(
                     PlayBehavior.ENQUEUE,
                     cancionSiguiente,
                     0L,
-                    cancionActual.getToken()
+                    previousToken
             );
 
             attributes.put("numeroCancion", (long) siguienteIndice);
@@ -70,7 +83,7 @@ public class PlaybackNearlyFinished implements RequestHandler {
             Persistencia.savePersistedAttributes(input, attributes);
 
             log.info("Encolada canción [{}]: {} (prevToken={})",
-                    siguienteIndice, cancionSiguiente.getTitulo(), cancionActual.getToken());
+                    siguienteIndice, cancionSiguiente.getTitulo(), previousToken);
 
             return input.getResponseBuilder()
                     .addDirective(playDirective)

@@ -9,16 +9,16 @@ import com.amazon.ask.model.IntentRequest;
 import com.amazon.ask.model.Response;
 import com.amazon.ask.model.interfaces.audioplayer.PlayBehavior;
 import com.amazon.ask.model.interfaces.audioplayer.PlayDirective;
+import com.amazon.ask.model.interfaces.audioplayer.PlayerActivity;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.util.Map;
 import java.util.Optional;
 
+import static com.alexa.mimusica.beltran.utils.Musica.isPlayerActivity;
 import static com.amazon.ask.request.Predicates.intentName;
-
-
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 @Component
 public class ResumeIntent implements IntentRequestHandler {
@@ -31,10 +31,13 @@ public class ResumeIntent implements IntentRequestHandler {
         if (!input.matches(intentName("AMAZON.ResumeIntent"))) {
             return false;
         }
+        if (isPlayerActivity(input, PlayerActivity.PLAYING)) {
+            return false;
+        }
+
         Map<String, Object> attributes = Persistencia.getPersistedAttributes(input);
-        boolean isPlayback = Boolean.TRUE.equals(asBoolean(attributes.get("isPlayback")));
         boolean isEnd = Boolean.TRUE.equals(asBoolean(attributes.get("isEnd")));
-        return !isPlayback && !isEnd;
+        return !isEnd;
     }
 
     @Override
@@ -43,7 +46,7 @@ public class ResumeIntent implements IntentRequestHandler {
 
         Map<String, Object> attributes = Persistencia.getPersistedAttributes(input);
 
-        Map<String, Object> cancionMap = (Map<String, Object>) attributes.get("cancion");
+        Map<String, Object> cancionMap = (Map<String, Object>)attributes.get("cancion");
         if (cancionMap == null || cancionMap.isEmpty()) {
             log.warn("No hay canción persistida para reanudar");
             return input.getResponseBuilder()

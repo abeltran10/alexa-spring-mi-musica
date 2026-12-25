@@ -3,20 +3,19 @@ package com.alexa.mimusica.beltran.audioplayer;
 import com.alexa.mimusica.beltran.utils.Persistencia;
 import com.amazon.ask.dispatcher.request.handler.HandlerInput;
 import com.amazon.ask.dispatcher.request.handler.RequestHandler;
+import com.amazon.ask.model.Request;
 import com.amazon.ask.model.Response;
 import com.amazon.ask.model.interfaces.audioplayer.PlaybackStartedRequest;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 import static com.amazon.ask.request.Predicates.requestType;
-
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
-import java.util.Objects;
 
 @Component
 public class PlaybackStarted implements RequestHandler {
@@ -32,10 +31,13 @@ public class PlaybackStarted implements RequestHandler {
     public Optional<Response> handle(HandlerInput input) {
         log.info("Ejecutando PlaybackStarted");
 
-        PlaybackStartedRequest request =
-                (PlaybackStartedRequest) input.getRequestEnvelope().getRequest();
-        String token = request.getToken();
+        Request request = input.getRequestEnvelope().getRequest();
+        if (!(request instanceof PlaybackStartedRequest startedRequest)) {
+            log.warn("Request inesperado en PlaybackStarted: {}", request);
+            return input.getResponseBuilder().build();
+        }
 
+        String token = startedRequest.getToken();
         Map<String, Object> attributes = Persistencia.getPersistedAttributes(input);
 
         Long index = asLong(attributes.get("numeroCancion"));
@@ -46,7 +48,7 @@ public class PlaybackStarted implements RequestHandler {
         List<Map<String, Object>> playList = (List<Map<String, Object>>)attributes.get("playList");
         if (playList != null && token != null) {
             playList.stream()
-                    .filter(track -> Objects.equals(track.get("token"), token))
+                    .filter(track -> track != null && Objects.equals(track.get("token"), token))
                     .findFirst()
                     .ifPresentOrElse(
                             track -> attributes.put("cancion", track),
@@ -55,7 +57,6 @@ public class PlaybackStarted implements RequestHandler {
         }
 
         attributes.put("isEnqueue", false);
-        attributes.put("isPlayback", true);
 
         Persistencia.savePersistedAttributes(input, attributes);
 

@@ -10,16 +10,17 @@ import com.amazon.ask.model.IntentRequest;
 import com.amazon.ask.model.Response;
 import com.amazon.ask.model.interfaces.audioplayer.PlayBehavior;
 import com.amazon.ask.model.interfaces.audioplayer.PlayDirective;
+import com.amazon.ask.model.interfaces.audioplayer.PlayerActivity;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import static com.alexa.mimusica.beltran.utils.Musica.isPlayerActivity;
 import static com.amazon.ask.request.Predicates.intentName;
-
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 @Component
 public class NextIntent implements IntentRequestHandler {
@@ -31,9 +32,12 @@ public class NextIntent implements IntentRequestHandler {
         if (!input.matches(intentName("AMAZON.NextIntent"))) {
             return false;
         }
+        if (isPlayerActivity(input, PlayerActivity.IDLE)) {
+            return false;
+        }
         Map<String, Object> attributes = Persistencia.getPersistedAttributes(input);
-        Boolean isPlayback = asBoolean(attributes.get("isPlayback"));
-        return Boolean.TRUE.equals(isPlayback);
+        List<Map<String, Object>> playList = (List<Map<String, Object>>)attributes.get("playList");
+        return playList != null && !playList.isEmpty();
     }
 
     @Override
@@ -53,36 +57,38 @@ public class NextIntent implements IntentRequestHandler {
             return input.getResponseBuilder().build();
         }
 
-        long indiceActual = isEnqueue ? Math.max(0L, numeroCancion - 1L) : numeroCancion;
-        int siguienteIndice = (int) (indiceActual + 1L);
+        // Si ya se encoló la siguiente en PlaybackNearlyFinished, numeroCancion ya apunta a esa pista.
+        int siguienteIndice = isEnqueue ? numeroCancion.intValue() : numeroCancion.intValue() + 1;
 
-        Optional<Response> response;
         if (siguienteIndice >= 0 && siguienteIndice < playList.size()) {
             Cancion cancionSiguiente = new Cancion(playList.get(siguienteIndice));
 
             attributes.put("numeroCancion", (long) siguienteIndice);
             attributes.put("cancion", Convert.toMap(cancionSiguiente));
             attributes.put("isEnqueue", false);
+            attributes.put("isEnd", false);
+            attributes.put("offset", 0L);
             Persistencia.savePersistedAttributes(input, attributes);
 
             log.info("Reproduciendo siguiente canción [{}]: {}", siguienteIndice, cancionSiguiente.getTitulo());
             PlayDirective playDirective = Musica.playCancion(
                     PlayBehavior.REPLACE_ALL, cancionSiguiente, 0L, null
             );
-            response = input.getResponseBuilder()
+
+            return input.getResponseBuilder()
                     .addDirective(playDirective)
-                    .build();
-        } else {
-            log.info("Fin de la playlist alcanzado en índice {}", indiceActual);
-            attributes.put("isEnqueue", false);
-            Persistencia.savePersistedAttributes(input, attributes);
-            response = input.getResponseBuilder()
-                    .withSpeech("Has llegado al final de la lista.")
-                    .withShouldEndSession(true)
                     .build();
         }
 
-        return response;
+        log.info("Fin de la playlist alcanzado en índice {}", numeroCancion);
+        attributes.put("isEnqueue", false);
+        attributes.put("isEnd", true);
+        Persistencia.savePersistedAttributes(input, attributes);
+
+        return input.getResponseBuilder()
+                .withSpeech("Ya estás en la última canción de la lista.")
+                .withShouldEndSession(true)
+                .build();
     }
 
     private static Boolean asBoolean(Object value) {

@@ -10,16 +10,17 @@ import com.amazon.ask.model.IntentRequest;
 import com.amazon.ask.model.Response;
 import com.amazon.ask.model.interfaces.audioplayer.PlayBehavior;
 import com.amazon.ask.model.interfaces.audioplayer.PlayDirective;
+import com.amazon.ask.model.interfaces.audioplayer.PlayerActivity;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import static com.alexa.mimusica.beltran.utils.Musica.isPlayerActivity;
 import static com.amazon.ask.request.Predicates.intentName;
-
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 @Component
 public class PreviousIntent implements IntentRequestHandler {
@@ -31,9 +32,12 @@ public class PreviousIntent implements IntentRequestHandler {
         if (!input.matches(intentName("AMAZON.PreviousIntent"))) {
             return false;
         }
+        if (isPlayerActivity(input, PlayerActivity.IDLE)) {
+            return false;
+        }
         Map<String, Object> attributes = Persistencia.getPersistedAttributes(input);
-        Boolean isPlayback = asBoolean(attributes.get("isPlayback"));
-        return Boolean.TRUE.equals(isPlayback);
+        List<Map<String, Object>> playList = (List<Map<String, Object>>)attributes.get("playList");
+        return playList != null && !playList.isEmpty();
     }
 
     @Override
@@ -43,7 +47,7 @@ public class PreviousIntent implements IntentRequestHandler {
         Map<String, Object> attributes = Persistencia.getPersistedAttributes(input);
 
         Long numeroCancion = asLong(attributes.get("numeroCancion"));
-        List<Map<String, Object>> playList = (List<Map<String, Object>>) attributes.get("playList");
+        List<Map<String, Object>> playList = (List<Map<String, Object>>)attributes.get("playList");
         boolean isEnqueue = Boolean.TRUE.equals(asBoolean(attributes.get("isEnqueue")));
 
         if (playList == null || playList.isEmpty() || numeroCancion == null) {
@@ -63,6 +67,7 @@ public class PreviousIntent implements IntentRequestHandler {
             attributes.put("numeroCancion", (long) anteriorIndice);
             attributes.put("cancion", Convert.toMap(cancionAnterior));
             attributes.put("isEnqueue", false);
+            attributes.put("isEnd", false);
             Persistencia.savePersistedAttributes(input, attributes);
 
             log.info("Reproduciendo canción anterior [{}]: {}", anteriorIndice, cancionAnterior.getTitulo());

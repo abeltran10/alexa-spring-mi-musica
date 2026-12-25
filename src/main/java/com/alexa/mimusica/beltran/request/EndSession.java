@@ -3,18 +3,16 @@ package com.alexa.mimusica.beltran.request;
 import com.alexa.mimusica.beltran.utils.Persistencia;
 import com.amazon.ask.dispatcher.request.handler.HandlerInput;
 import com.amazon.ask.dispatcher.request.handler.RequestHandler;
+import com.amazon.ask.model.Request;
 import com.amazon.ask.model.Response;
 import com.amazon.ask.model.SessionEndedRequest;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.util.Optional;
 
 import static com.amazon.ask.request.Predicates.requestType;
-
-
-import com.amazon.ask.model.Request;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 @Component
 public class EndSession implements RequestHandler {
