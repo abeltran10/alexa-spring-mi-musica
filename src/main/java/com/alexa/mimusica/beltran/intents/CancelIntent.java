@@ -30,14 +30,6 @@ public class CancelIntent implements IntentRequestHandler {
     public Optional<Response> handle(HandlerInput input, IntentRequest intentRequest) {
         log.info("Ejecutando AMAZON.CancelIntent");
 
-        try {
-            Map<String, Object> attributes = Persistencia.getPersistedAttributes(input);
-            attributes.put("isEnqueue", false);
-            Persistencia.savePersistedAttributes(input, attributes);
-        } catch (RuntimeException ex) {
-            log.warn("No se pudo actualizar el estado de reproducción en CancelIntent", ex);
-        }
-
         return input.getResponseBuilder()
                 .withSpeech(SPEECH_CANCEL)
                 .withShouldEndSession(true)

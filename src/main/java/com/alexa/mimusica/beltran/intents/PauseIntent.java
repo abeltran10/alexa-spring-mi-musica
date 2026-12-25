@@ -11,13 +11,13 @@ import org.springframework.stereotype.Component;
 
 import java.util.Optional;
 
+import static com.alexa.mimusica.beltran.utils.Musica.isAudioPlaying;
 import static com.amazon.ask.request.Predicates.intentName;
 
 @Component
 public class PauseIntent implements IntentRequestHandler {
 
     private static final Logger log = LoggerFactory.getLogger(PauseIntent.class);
-    private static final String SPEECH_PAUSED = "Música detenida";
 
     @Override
     public boolean canHandle(HandlerInput input, IntentRequest intentRequest) {
@@ -28,8 +28,8 @@ public class PauseIntent implements IntentRequestHandler {
     public Optional<Response> handle(HandlerInput input, IntentRequest intentRequest) {
         log.info("Ejecutando AMAZON.PauseIntent");
 
-        return input.getResponseBuilder()
-                .withSpeech(SPEECH_PAUSED)
+       return input.getResponseBuilder()
+                .withSpeech("Música detenida.")
                 .withShouldEndSession(true)
                 .build();
     }

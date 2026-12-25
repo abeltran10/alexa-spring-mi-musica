@@ -31,7 +31,6 @@ public class AlexaConfiguration {
     private PreviousIntent previousIntent;
     private PauseIntent pauseIntent;
     private ResumeIntent resumeIntent;
-    private StopIntent stopIntent;
     private CancelIntent cancelIntent;
 
     private PlaybackStarted playbackStarted;
@@ -46,8 +45,8 @@ public class AlexaConfiguration {
 
     @Autowired
     public AlexaConfiguration(LaunchRequestHandler launchRequestHandler, HelpIntent helpIntent, PlayAudioIntent playAudioIntent, PlayListIntent playListIntent
-            ,NextIntent nextIntent, PreviousIntent previousIntent, PauseIntent pauseIntent, ResumeIntent resumeIntent, StopIntent stopIntent
-            ,CancelIntent cancelIntent, PlaybackStarted playbackStarted, PlaybackFinished playbackFinished, PlaybackStopped playbackStopped
+            ,NextIntent nextIntent, PreviousIntent previousIntent, PauseIntent pauseIntent, ResumeIntent resumeIntent,
+            CancelIntent cancelIntent, PlaybackStarted playbackStarted, PlaybackFinished playbackFinished, PlaybackStopped playbackStopped
             ,PlaybackNearlyFinished playbackNearlyFinished, PlaybackFailed playbackFailed, EndSession endSession, FallbackIntent fallbackIntent
             ,MyPersistenceAdapter myPersistenceAdapter)
     {
@@ -60,7 +59,6 @@ public class AlexaConfiguration {
         this.previousIntent = previousIntent;
         this.pauseIntent = pauseIntent;
         this.resumeIntent = resumeIntent;
-        this.stopIntent = stopIntent;
         this.cancelIntent = cancelIntent;
         this.playbackStarted = playbackStarted;
         this.playbackFinished = playbackFinished;
@@ -90,7 +88,6 @@ public class AlexaConfiguration {
                 .addRequestHandler(playListIntent)
                 .addRequestHandler(nextIntent)
                 .addRequestHandler(previousIntent)
-                .addRequestHandler(stopIntent)
                 .addRequestHandler(pauseIntent)
                 .addRequestHandler(resumeIntent)
                 .addRequestHandler(cancelIntent)
