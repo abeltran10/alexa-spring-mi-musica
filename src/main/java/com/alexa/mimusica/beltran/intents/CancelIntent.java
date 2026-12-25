@@ -13,6 +13,7 @@ import org.springframework.stereotype.Component;
 import java.util.Map;
 import java.util.Optional;
 
+import static com.alexa.mimusica.beltran.utils.Musica.isAudioPlaying;
 import static com.amazon.ask.request.Predicates.intentName;
 
 @Component
@@ -30,9 +31,32 @@ public class CancelIntent implements IntentRequestHandler {
     public Optional<Response> handle(HandlerInput input, IntentRequest intentRequest) {
         log.info("Ejecutando AMAZON.CancelIntent");
 
-        return input.getResponseBuilder()
+        boolean audioActivo = isAudioPlaying(input);
+        limpiarPersistencia(input);
+
+        var responseBuilder = input.getResponseBuilder()
+                .withShouldEndSession(true);
+
+        if (audioActivo) {
+            // Con AudioPlayer activo, priorizamos detener el stream sin forzar outputSpeech.
+            return responseBuilder
+                    .addDirective(Musica.stop())
+                    .build();
+        }
+
+        return responseBuilder
                 .withSpeech(SPEECH_CANCEL)
-                .withShouldEndSession(true)
                 .build();
+    }
+
+    private void limpiarPersistencia(HandlerInput input) {
+        try {
+            Map<String, Object> attributes = Persistencia.getPersistedAttributes(input);
+            attributes.clear();
+            Persistencia.savePersistedAttributes(input, attributes);
+            log.debug("Persistencia limpiada en AMAZON.CancelIntent");
+        } catch (Exception ex) {
+            log.warn("No se pudo limpiar la persistencia en AMAZON.CancelIntent", ex);
+        }
     }
 }

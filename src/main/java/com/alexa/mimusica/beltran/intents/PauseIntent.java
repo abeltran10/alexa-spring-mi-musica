@@ -28,6 +28,13 @@ public class PauseIntent implements IntentRequestHandler {
     public Optional<Response> handle(HandlerInput input, IntentRequest intentRequest) {
         log.info("Ejecutando AMAZON.PauseIntent");
 
+        if (isAudioPlaying(input)) {
+            return input.getResponseBuilder()
+                    .addDirective(Musica.stop())
+                    .withShouldEndSession(true)
+                    .build();
+        }
+
        return input.getResponseBuilder()
                 .withSpeech("Música detenida.")
                 .withShouldEndSession(true)
