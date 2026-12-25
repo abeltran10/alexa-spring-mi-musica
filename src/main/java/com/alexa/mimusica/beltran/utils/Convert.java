@@ -30,7 +30,7 @@ public class Convert {
         return map;
     }
 
-    //Convert List of POJO's to List<Map<String, Object>
+    //Convert List of POJOS to List<Map<String, Object>
     public static List<Map<String, Object>> toMapList(List list) {
         List<Map<String, Object>> mapList = new ArrayList<>();
 
