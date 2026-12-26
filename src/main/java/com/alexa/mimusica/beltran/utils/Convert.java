@@ -39,13 +39,6 @@ public class Convert {
         return MAPPER.convertValue(list, MAP_LIST_TYPE);
     }
 
-    public static <T> T fromMap(Map<String, Object> map, Class<T> targetClass) {
-        if (map == null || map.isEmpty()) {
-            return null;
-        }
-        return MAPPER.convertValue(map, targetClass);
-    }
-
     /**
      * Convierte un Object (por ejemplo, de Firestore) a un tipo T usando Class<T>.
      */
