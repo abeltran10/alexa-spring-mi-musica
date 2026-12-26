@@ -36,7 +36,7 @@ public class NextIntent implements IntentRequestHandler {
             return false;
         }
         Map<String, Object> attributes = Persistencia.getPersistedAttributes(input);
-        List<Map<String, Object>> playList = (List<Map<String, Object>>)attributes.get("playList");
+        List<Cancion> playList = Convert.toList(attributes.get("playList"), Cancion.class);
         return playList != null && !playList.isEmpty();
     }
 
@@ -47,7 +47,7 @@ public class NextIntent implements IntentRequestHandler {
         Map<String, Object> attributes = Persistencia.getPersistedAttributes(input);
 
         Long numeroCancion = asLong(attributes.get("numeroCancion"));
-        List<Map<String, Object>> playList = (List<Map<String, Object>>)attributes.get("playList");
+        List<Cancion> playList = Convert.toList(attributes.get("playList"), Cancion.class);
         boolean isEnqueue = Boolean.TRUE.equals(asBoolean(attributes.get("isEnqueue")));
 
         if (playList == null || playList.isEmpty() || numeroCancion == null) {
@@ -61,7 +61,7 @@ public class NextIntent implements IntentRequestHandler {
         int siguienteIndice = isEnqueue ? numeroCancion.intValue() : numeroCancion.intValue() + 1;
 
         if (siguienteIndice >= 0 && siguienteIndice < playList.size()) {
-            Cancion cancionSiguiente = new Cancion(playList.get(siguienteIndice));
+            Cancion cancionSiguiente = playList.get(siguienteIndice);
 
             attributes.put("numeroCancion", (long) siguienteIndice);
             attributes.put("cancion", Convert.toMap(cancionSiguiente));

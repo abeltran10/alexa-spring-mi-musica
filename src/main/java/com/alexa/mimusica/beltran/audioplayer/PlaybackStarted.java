@@ -1,5 +1,7 @@
 package com.alexa.mimusica.beltran.audioplayer;
 
+import com.alexa.mimusica.beltran.model.Cancion;
+import com.alexa.mimusica.beltran.utils.Convert;
 import com.alexa.mimusica.beltran.utils.Persistencia;
 import com.amazon.ask.dispatcher.request.handler.HandlerInput;
 import com.amazon.ask.dispatcher.request.handler.RequestHandler;
@@ -45,13 +47,13 @@ public class PlaybackStarted implements RequestHandler {
             attributes.put("isEnd", false);
         }
 
-        List<Map<String, Object>> playList = (List<Map<String, Object>>)attributes.get("playList");
+        List<Cancion> playList = Convert.toList(attributes.get("playList"), Cancion.class);
         if (playList != null && token != null) {
             playList.stream()
-                    .filter(track -> track != null && Objects.equals(track.get("token"), token))
+                    .filter(track -> track != null && Objects.equals(track.getToken(), token))
                     .findFirst()
                     .ifPresentOrElse(
-                            track -> attributes.put("cancion", track),
+                            track -> attributes.put("cancion", Convert.toMap(track)),
                             () -> log.warn("No se encontró canción en playList para token='{}'", token)
                     );
         }

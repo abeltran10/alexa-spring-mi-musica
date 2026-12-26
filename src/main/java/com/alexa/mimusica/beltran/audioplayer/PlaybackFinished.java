@@ -1,5 +1,7 @@
 package com.alexa.mimusica.beltran.audioplayer;
 
+import com.alexa.mimusica.beltran.model.Cancion;
+import com.alexa.mimusica.beltran.utils.Convert;
 import com.alexa.mimusica.beltran.utils.Persistencia;
 import com.amazon.ask.dispatcher.request.handler.HandlerInput;
 import com.amazon.ask.dispatcher.request.handler.RequestHandler;
@@ -32,7 +34,7 @@ public class PlaybackFinished implements RequestHandler {
         Map<String, Object> attributes = Persistencia.getPersistedAttributes(input);
 
         Long index = asLong(attributes.get("numeroCancion"));
-        List<Map<String, Object>> playList = (List<Map<String, Object>>)attributes.get("playList");
+        List<Cancion> playList = Convert.toList(attributes.get("playList"), Cancion.class); ;
         boolean isEnqueue = Boolean.TRUE.equals(asBoolean(attributes.get("isEnqueue")));
 
         attributes.put("offset", 0L);
@@ -52,7 +54,7 @@ public class PlaybackFinished implements RequestHandler {
         return input.getResponseBuilder().build();
     }
 
-    private static boolean isPlaylistEnd(Long index, List<Map<String, Object>> playList, boolean isEnqueue) {
+    private static boolean isPlaylistEnd(Long index, List<Cancion> playList, boolean isEnqueue) {
         if (index == null) {
             return true;
         }

@@ -1,6 +1,7 @@
 package com.alexa.mimusica.beltran.intents;
 
 import com.alexa.mimusica.beltran.model.Cancion;
+import com.alexa.mimusica.beltran.utils.Convert;
 import com.alexa.mimusica.beltran.utils.Musica;
 import com.alexa.mimusica.beltran.utils.Persistencia;
 import com.amazon.ask.dispatcher.request.handler.HandlerInput;
@@ -46,8 +47,8 @@ public class ResumeIntent implements IntentRequestHandler {
 
         Map<String, Object> attributes = Persistencia.getPersistedAttributes(input);
 
-        Map<String, Object> cancionMap = (Map<String, Object>)attributes.get("cancion");
-        if (cancionMap == null || cancionMap.isEmpty()) {
+        Cancion cancion = Convert.toObject(attributes.get("cancion"), Cancion.class);
+        if (cancion == null) {
             log.warn("No hay canción persistida para reanudar");
             return input.getResponseBuilder()
                     .withSpeech("No tengo ninguna canción pausada para reanudar. " + REPROMPT_DEFAULT)
@@ -56,7 +57,6 @@ public class ResumeIntent implements IntentRequestHandler {
         }
 
         long offset = asLongOrDefault(attributes.get("offset"), 0L);
-        Cancion cancion = new Cancion(cancionMap);
 
         log.info("Reanudando canción='{}' desde offset={} ms", cancion.getTitulo(), offset);
 

@@ -1,41 +1,72 @@
 package com.alexa.mimusica.beltran.utils;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.JavaType;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.type.TypeFactory;
+
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 public class Convert {
 
-    //convert POJO to Map<String, Object>
-    public static Map<String, Object> toMap(Object object) {
-        Map<String, Object> map = new HashMap<>();
-        Field[] fields = object.getClass().getDeclaredFields();
+    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final TypeReference<Map<String, Object>> MAP_TYPE = new TypeReference<>() {};
+    private static final TypeReference<List<Map<String, Object>>> MAP_LIST_TYPE = new TypeReference<>() {};
 
-        try {
-            for (int i = 0; i < fields.length; i++) {
-                String field = fields[i].getName();
-                map.put(field, object.getClass().getMethod("get" + field.substring(0, 1).toUpperCase() + field.substring(1)).invoke(object));
-            }
-        } catch (NoSuchMethodException e) {
-            e.printStackTrace();
-        } catch (IllegalAccessException e) {
-            e.printStackTrace();
-        } catch (InvocationTargetException e) {
-            e.printStackTrace();
-        }
-
-        return map;
+    private Convert() {
     }
 
-    //Convert List of POJOS to List<Map<String, Object>
-    public static List<Map<String, Object>> toMapList(List list) {
-        List<Map<String, Object>> mapList = new ArrayList<>();
+    /**
+     * Convierte una Cancion (o cualquier POJO) a Map<String, Object>.
+     */
+    public static Map<String, Object> toMap(Object object) {
+        if (object == null) {
+            return Collections.emptyMap();
+        }
+        return MAPPER.convertValue(object, MAP_TYPE);
+    }
 
-        list.forEach(item -> mapList.add(toMap(item)));
+    /**
+     * Convierte una lista de Cancion (u otros POJOs) a List>.
+     */
+    public static List<Map<String, Object>> toMapList(List<?> list) {
+        if (list == null || list.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return MAPPER.convertValue(list, MAP_LIST_TYPE);
+    }
 
-        return mapList;
+    public static <T> T fromMap(Map<String, Object> map, Class<T> targetClass) {
+        if (map == null || map.isEmpty()) {
+            return null;
+        }
+        return MAPPER.convertValue(map, targetClass);
+    }
+
+    /**
+     * Convierte un Object (por ejemplo, de Firestore) a un tipo T usando Class<T>.
+     */
+    public static <T> T toObject(Object value, Class<T> targetClass) {
+        if (value == null || targetClass == null) {
+            return null;
+        }
+        return MAPPER.convertValue(value, targetClass);
+    }
+
+    /**
+     * Convierte un Object (por ejemplo, de Firestore) a List<T>.
+     */
+    public static <T> List<T> toList(Object value, Class<T> elementClass) {
+        if (value == null || elementClass == null) {
+            return Collections.emptyList();
+        }
+        if (value instanceof List<?> rawList && rawList.isEmpty()) {
+            return Collections.emptyList();
+        }
+        var listType = MAPPER.getTypeFactory().constructCollectionType(List.class, elementClass);
+        return MAPPER.convertValue(value, listType);
     }
 }
