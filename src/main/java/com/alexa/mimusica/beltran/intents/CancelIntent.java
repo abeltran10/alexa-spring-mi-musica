@@ -51,9 +51,7 @@ public class CancelIntent implements IntentRequestHandler {
 
     private void limpiarPersistencia(HandlerInput input) {
         try {
-            Map<String, Object> attributes = Persistencia.getPersistedAttributes(input);
-            attributes.clear();
-            Persistencia.savePersistedAttributes(input, attributes);
+            Persistencia.deletePersistedAttributes(input);
             log.debug("Persistencia limpiada en AMAZON.CancelIntent");
         } catch (Exception ex) {
             log.warn("No se pudo limpiar la persistencia en AMAZON.CancelIntent", ex);
