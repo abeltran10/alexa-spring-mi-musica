@@ -1,6 +1,7 @@
 package com.alexa.mimusica.beltran.audioplayer;
 
 import com.alexa.mimusica.beltran.model.Cancion;
+import com.alexa.mimusica.beltran.utils.Convert;
 import com.alexa.mimusica.beltran.utils.Musica;
 import com.alexa.mimusica.beltran.utils.Persistencia;
 import com.amazon.ask.dispatcher.request.handler.HandlerInput;
@@ -42,7 +43,7 @@ public class PlaybackNearlyFinished implements RequestHandler {
         Map<String, Object> attributes = Persistencia.getPersistedAttributes(input);
 
         Long numeroCancion = asLong(attributes.get("numeroCancion"));
-        List<Map<String, Object>> playList = (List<Map<String, Object>>)attributes.get("playList");
+        List<Cancion> playList = Convert.toList(attributes.get("playList"), Cancion.class);
 
         if (playList == null || playList.isEmpty() || numeroCancion == null) {
             log.warn("Estado insuficiente para encolar siguiente pista: playListSize={}, numeroCancion={}",
@@ -50,30 +51,27 @@ public class PlaybackNearlyFinished implements RequestHandler {
             return input.getResponseBuilder().build();
         }
 
-        Map<String, Object> cancionMap = (Map<String, Object>)attributes.get("cancion");
-        if (cancionMap == null || cancionMap.isEmpty()) {
+        Cancion cancionActual = Convert.toObject(attributes.get("cancion"), Cancion.class);
+        if (cancionActual == null) {
             log.warn("No hay canción actual persistida para obtener expectedPreviousToken");
             return input.getResponseBuilder().build();
         }
 
-        Cancion cancionActual = new Cancion(cancionMap);
         String previousToken = cancionActual.getToken() != null ? cancionActual.getToken() : requestToken;
 
         int indiceActual = numeroCancion.intValue();
         int siguienteIndice = indiceActual + 1;
 
         if (indiceActual >= 0 && siguienteIndice < playList.size()) {
-            Map<String, Object> siguienteMap = playList.get(siguienteIndice);
-            if (siguienteMap == null || siguienteMap.isEmpty()) {
+            Cancion siguienteCancion = playList.get(siguienteIndice);
+            if (siguienteCancion == null) {
                 log.warn("Entrada inválida en playList para índice {}", siguienteIndice);
                 return input.getResponseBuilder().build();
             }
 
-            Cancion cancionSiguiente = new Cancion(siguienteMap);
-
             PlayDirective playDirective = Musica.playCancion(
                     PlayBehavior.ENQUEUE,
-                    cancionSiguiente,
+                    siguienteCancion,
                     0L,
                     previousToken
             );
@@ -83,7 +81,7 @@ public class PlaybackNearlyFinished implements RequestHandler {
             Persistencia.savePersistedAttributes(input, attributes);
 
             log.info("Encolada canción [{}]: {} (prevToken={})",
-                    siguienteIndice, cancionSiguiente.getTitulo(), previousToken);
+                    siguienteIndice, siguienteCancion.getTitulo(), previousToken);
 
             return input.getResponseBuilder()
                     .addDirective(playDirective)
