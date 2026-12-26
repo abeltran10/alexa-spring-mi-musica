@@ -72,7 +72,24 @@ public class MyPersistenceAdapter implements PersistenceAdapter {
     }
 
     private DocumentReference resolveDocument(RequestEnvelope envelope) {
-      return db.collection(COLLECTION_NAME).document(FALLBACK_DOCUMENT_ID);
+        String documentId = FALLBACK_DOCUMENT_ID;
+
+        if (envelope != null
+                && envelope.getContext() != null
+                && envelope.getContext().getSystem() != null
+                && envelope.getContext().getSystem().getUser() != null) {
+            String userId = envelope.getContext().getSystem().getUser().getUserId();
+            if (userId != null && !userId.isBlank()) {
+                documentId = sanitizeDocumentId(userId);
+            }
+        }
+
+        return db.collection(COLLECTION_NAME).document(documentId);
+    }
+
+    private String sanitizeDocumentId(String rawId) {
+        // Evita '/' u otros caracteres problemáticos en IDs de documento de Firestore
+        return rawId.replaceAll("[^a-zA-Z0-9_-]", "_");
     }
 
     private <T> T await(ApiFuture<T> future, String errorMessage) throws PersistenceException {
