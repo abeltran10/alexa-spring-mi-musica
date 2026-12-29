@@ -5,13 +5,14 @@ import com.amazon.ask.dispatcher.request.handler.HandlerInput;
 import com.amazon.ask.dispatcher.request.handler.impl.IntentRequestHandler;
 import com.amazon.ask.model.IntentRequest;
 import com.amazon.ask.model.Response;
+import com.amazon.ask.model.interfaces.audioplayer.PlayerActivity;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.util.Optional;
 
-import static com.alexa.mimusica.beltran.utils.Musica.isAudioPlaying;
+import static com.alexa.mimusica.beltran.utils.Musica.isPlayerActivity;
 import static com.amazon.ask.request.Predicates.intentName;
 
 @Component
@@ -28,7 +29,7 @@ public class PauseIntent implements IntentRequestHandler {
     public Optional<Response> handle(HandlerInput input, IntentRequest intentRequest) {
         log.info("Ejecutando AMAZON.PauseIntent");
 
-        if (isAudioPlaying(input)) {
+        if (isPlayerActivity(input, PlayerActivity.PLAYING)) {
             return input.getResponseBuilder()
                     .addDirective(Musica.stop())
                     .withShouldEndSession(true)

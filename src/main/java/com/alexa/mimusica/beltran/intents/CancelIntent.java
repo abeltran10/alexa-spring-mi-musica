@@ -6,14 +6,14 @@ import com.amazon.ask.dispatcher.request.handler.HandlerInput;
 import com.amazon.ask.dispatcher.request.handler.impl.IntentRequestHandler;
 import com.amazon.ask.model.IntentRequest;
 import com.amazon.ask.model.Response;
+import com.amazon.ask.model.interfaces.audioplayer.PlayerActivity;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
-import java.util.Map;
 import java.util.Optional;
 
-import static com.alexa.mimusica.beltran.utils.Musica.isAudioPlaying;
+import static com.alexa.mimusica.beltran.utils.Musica.isPlayerActivity;
 import static com.amazon.ask.request.Predicates.intentName;
 
 @Component
@@ -31,7 +31,7 @@ public class CancelIntent implements IntentRequestHandler {
     public Optional<Response> handle(HandlerInput input, IntentRequest intentRequest) {
         log.info("Ejecutando AMAZON.CancelIntent");
 
-        boolean audioActivo = isAudioPlaying(input);
+        boolean audioActivo = isPlayerActivity(input, PlayerActivity.PLAYING);
         limpiarPersistencia(input);
 
         var responseBuilder = input.getResponseBuilder()
