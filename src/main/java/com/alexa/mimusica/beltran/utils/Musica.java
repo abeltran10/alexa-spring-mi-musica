@@ -43,17 +43,13 @@ public class Musica {
         return input.getRequestEnvelope().getContext().getAudioPlayer().getPlayerActivity();
     }
 
-    public static boolean isPlayerActivity(HandlerInput input, PlayerActivity... activities) {
+    public static boolean isPlayerActivity(HandlerInput input, PlayerActivity playerActivity) {
         PlayerActivity current = getPlayerActivity(input);
-        if (current == null || activities == null) {
+        if (current == null || playerActivity == null) {
             return false;
         }
-        for (PlayerActivity activity : activities) {
-            if (current == activity) {
-                return true;
-            }
-        }
-        return false;
+
+        return current == playerActivity;
     }
 
 }
