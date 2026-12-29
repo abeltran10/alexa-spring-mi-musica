@@ -57,7 +57,7 @@ public class Musica {
     }
 
     public static boolean isAudioPlaying(HandlerInput input) {
-        return isPlayerActivity(input, PlayerActivity.PLAYING, PlayerActivity.PAUSED);
+        return isPlayerActivity(input, PlayerActivity.PLAYING);
     }
 
 }
